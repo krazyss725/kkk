@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>二戰全球軍武典藏館｜1939–1945 海陸空兵器與戰史全書</title>
+    <meta
+      name="description"
+      content="純 HTML、CSS 與 JavaScript 建構之第二次世界大戰海陸空兵器互動式數位博物館，收錄各國經典戰車、戰艦、潛艇與戰機的詳盡規格、戰史事蹟、3D 互動檢視拆解模型、戰力對比與戰史編年。"
+    />
+    <meta property="og:title" content="二戰全球軍武典藏館｜1939–1945 海陸空兵器與戰史全書" />
+    <meta
+      property="og:description"
+      content="探索二戰世界各國海陸空經典武器的構造細節、歷史戰役事蹟與互動式 3D 拆解檢視模型。"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="site-header" id="site-header">
+        <div class="header-inner">
+          <a href="#/catalog" class="brand-wordmark" data-route="catalog">
+            二戰全球軍武典藏館
+          </a>
+
+          <nav class="main-nav" aria-label="主導覽選單">
+            <a href="#/catalog" class="nav-link" data-nav="catalog">總覽典藏</a>
+            <a href="#/studio" class="nav-link" data-nav="studio">3D 兵器工房</a>
+            <a href="#/compare" class="nav-link" data-nav="compare">戰力對比</a>
+            <a href="#/timeline" class="nav-link" data-nav="timeline">戰史編年</a>
+            <a href="#/quiz" class="nav-link" data-nav="quiz">軍武鑑定</a>
+          </nav>
+
+          <div class="header-action">
+            <button type="button" class="btn-primary-action" id="btn-open-notebook">
+              <span>收藏筆記</span>
+              <span class="saved-count tabular-nums" id="header-saved-count">0</span>
+            </button>
+            <button
+              type="button"
+              class="btn-mobile-menu"
+              id="btn-mobile-menu"
+              aria-expanded="false"
+              aria-controls="mobile-nav-drawer"
+              aria-label="開啟導覽選單"
+            >
+              選單
+            </button>
+          </div>
+        </div>
+
+        <nav class="mobile-nav-drawer" id="mobile-nav-drawer" hidden aria-label="行動版導覽">
+          <a href="#/catalog" class="mobile-nav-link" data-nav="catalog">總覽典藏</a>
+          <a href="#/studio" class="mobile-nav-link" data-nav="studio">3D 兵器工房</a>
+          <a href="#/compare" class="mobile-nav-link" data-nav="compare">戰力對比</a>
+          <a href="#/timeline" class="mobile-nav-link" data-nav="timeline">戰史編年</a>
+          <a href="#/quiz" class="mobile-nav-link" data-nav="quiz">軍武鑑定</a>
+        </nav>
+      </header>
+
+      <main id="app-root" class="app-main" tabindex="-1"></main>
+
+      <footer class="site-footer">
+        <div class="footer-inner">
+          <div class="footer-left">
+            <p class="footer-title">二戰全球軍武典藏館（1939–1945 歷史檔案與 3D 復原計畫）</p>
+            <p class="footer-note">
+              純 HTML + CSS + JavaScript 靜態單頁應用（SPA）· 歷史影像來源均為公有領域／創用 CC 典藏圖檔 ·
+              支援 GitHub Pages（Deploy from a branch）直接部署
+            </p>
+          </div>
+          <div class="footer-actions">
+            <button type="button" class="btn-ghost-sm" id="btn-toggle-theme">切換展廳明暗</button>
+            <button type="button" class="btn-ghost-sm" id="btn-open-deploy-guide">GitHub 部署指南</button>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- 個人收藏筆記抽屜 -->
+    <aside class="drawer-backdrop" id="notebook-drawer" hidden role="dialog" aria-modal="true" aria-labelledby="notebook-title">
+      <div class="drawer-panel">
+        <div class="drawer-header">
+          <div>
+            <p class="eyebrow-text">個人典藏檔案</p>
+            <h2 id="notebook-title" class="drawer-title">軍武收藏與研究筆記</h2>
+          </div>
+          <button type="button" class="btn-close-modal" id="btn-close-notebook" aria-label="關閉收藏筆記">關閉</button>
+        </div>
+        <div class="drawer-body" id="notebook-body"></div>
+      </div>
+    </aside>
+
+    <!-- 歷史影像燈箱 -->
+    <div class="modal-backdrop" id="lightbox-modal" hidden role="dialog" aria-modal="true" aria-labelledby="lightbox-caption">
+      <div class="lightbox-card">
+        <div class="lightbox-toolbar">
+          <span class="lightbox-meta" id="lightbox-meta">歷史檔案原片</span>
+          <button type="button" class="btn-close-modal" id="btn-close-lightbox">關閉檢視</button>
+        </div>
+        <figure class="lightbox-figure">
+          <img id="lightbox-img" src="" alt="" />
+          <figcaption id="lightbox-caption"></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- GitHub 部署指南彈窗 -->
+    <div class="modal-backdrop" id="deploy-modal" hidden role="dialog" aria-modal="true" aria-labelledby="deploy-title">
+      <div class="info-modal-card">
+        <div class="drawer-header">
+          <div>
+            <p class="eyebrow-text">靜態網站部署說明</p>
+            <h2 id="deploy-title" class="drawer-title">GitHub Pages（Deploy from a branch）部署步驟</h2>
+          </div>
+          <button type="button" class="btn-close-modal" id="btn-close-deploy">關閉</button>
+        </div>
+        <div class="info-modal-body">
+          <p class="prose-p">
+            本專案完全採用純 HTML、CSS 與原生 JavaScript ES Modules 撰寫，所有歷史圖片與 Three.js 核心模組皆已封裝於本地資料夾（<code>images/</code>、<code>vendor/</code>、<code>css/</code>、<code>js/</code>），不需任何編譯或 Node.js 建置程序即可直接上線。
+          </p>
+          <ol class="deploy-steps-list">
+            <li>將專案根目錄所有檔案推送至您的 GitHub 儲存庫（例如 <code>main</code> 分支）。</li>
+            <li>開啟 GitHub 儲存庫頁面，點擊上方 <strong>Settings</strong> → 左側選單 <strong>Pages</strong>。</li>
+            <li>在 <strong>Build and deployment</strong> 區塊中，將 <strong>Source</strong> 選擇為 <strong>Deploy from a branch</strong>。</li>
+            <li>在 <strong>Branch</strong> 下拉選單選擇 <code>main</code>，資料夾選擇 <code>/ (root)</code>，點擊 <strong>Save</strong>。</li>
+            <li>等待約 1–2 分鐘，GitHub Pages 即可透過您的 <code>https://&lt;username&gt;.github.io/&lt;repo&gt;/</code> 網址完整運行本系統（含所有 3D 武器模型與本地圖片）。</li>
+          </ol>
+          <div class="folder-tree-box">
+            <p class="folder-tree-title">專案靜態資料夾結構</p>
+            <pre class="folder-tree-pre">/index.html
+/.nojekyll
+/css/styles.css
+/js/app.js
+/js/data/{weapons.js, timeline.js, quiz.js}
+/js/three/viewer3d.js
+/vendor/three/{three.module.js, three.core.js, addons/...}
+/images/{land/, sea/, air/, hero/}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
