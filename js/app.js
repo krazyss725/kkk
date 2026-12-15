@@ -2,8 +2,12 @@
 
 import { WEAPONS_DATA, BRANCH_LABELS, NATION_LABELS } from './data/weapons.js';
 import { TIMELINE_EVENTS } from './data/timeline.js';
+import { TACTICS_DATA, BATTLE_SIMULATIONS } from './data/tactics.js';
 import { QUIZ_QUESTIONS } from './data/quiz.js';
 import { Weapon3DViewer, playWeaponAudio } from './three/viewer3d.js';
+import { BattleSim3DViewer } from './three/battleSim3d.js';
+import { ComparisonChartsController } from './charts/compareCharts.js';
+import { TacticsCanvasManager } from './charts/tacticsCanvas.js';
 import { TankBattleGame } from './games/tankBattle.js';
 import { NavalDuelGame } from './games/navalDuel.js';
 
@@ -19,6 +23,8 @@ const state = {
   studioWeaponId: 'tiger-i',
   compareLeftId: 'tiger-i',
   compareRightId: 't34-85',
+  tacticsTab: 'battlesim', // battlesim | tactics | timeline
+  battleSimId: 'normandy-1944',
   timelineBranch: 'all',
   arenaMode: 'tank', // tank | naval | quiz
   quizIndex: 0,
@@ -32,6 +38,9 @@ const state = {
 
 let activeViewer = null;
 let activeGame = null;
+let activeCharts = null;
+let activeBattleSim = null;
+let activeTacticsCanvas = null;
 
 function loadJsonStorage(key, fallback) {
   try {
@@ -95,6 +104,27 @@ function disposeActiveGame() {
   }
 }
 
+function disposeActiveCharts() {
+  if (activeCharts) {
+    activeCharts.dispose();
+    activeCharts = null;
+  }
+}
+
+function disposeActiveBattleSim() {
+  if (activeBattleSim) {
+    activeBattleSim.dispose();
+    activeBattleSim = null;
+  }
+}
+
+function disposeActiveTacticsCanvas() {
+  if (activeTacticsCanvas) {
+    activeTacticsCanvas.dispose();
+    activeTacticsCanvas = null;
+  }
+}
+
 // ==================== 路由解析 ====================
 function parseRoute() {
   const raw = window.location.hash.replace(/^#/, '') || '/catalog';
@@ -105,6 +135,10 @@ function parseRoute() {
   if (parts[0] === 'quiz') {
     state.arenaMode = 'quiz';
     return { page: 'arena' };
+  }
+  if (parts[0] === 'tactics') {
+    state.tacticsTab = 'tactics';
+    return { page: 'timeline' };
   }
   if (['catalog', 'studio', 'compare', 'timeline', 'arena'].includes(parts[0])) {
     return { page: parts[0] };
@@ -292,12 +326,13 @@ function renderCatalogPage(root) {
             <p class="eyebrow-text">1939–1945 歷史檔案 · 數位兵器特展</p>
             <h1 class="hero-title">第二次世界大戰<br />海陸空兵器全史與 3D 結構典藏</h1>
             <p class="hero-subtitle">
-              從庫斯克鋼鐵洪流、中途島與北大西洋海空對決，到歐陸與太平洋長程護航制空權爭奪。本館典藏五大參戰強權共十六型代表性兵器，結合真實歷史檔案影像、深度戰史事蹟與互動式 3D 拆解檢視模型，完整重現機械工業與戰場戰術交會的時代全貌。
+              從庫斯克鋼鐵洪流、諾曼第岸防要塞與中途島海空對決，到反戰車砲火網與長程制空權爭奪。本館典藏五大參戰強權共十九型代表性兵器與野戰工事，結合真實歷史檔案影像、深度戰史事蹟、3D 拆解檢視與戰役動態推演，完整重現工業與戰術交會的時代全貌。
             </p>
             <div class="hero-actions">
               <a href="#/arena" class="btn-solid">玩二戰坦克對戰</a>
+              <a href="#/timeline" class="btn-outline">戰役 3D 模擬與工事</a>
               <a href="#/studio" class="btn-outline">進入 3D 兵器工房</a>
-              <a href="#/compare" class="btn-outline">雙機戰力對比</a>
+              <a href="#/compare" class="btn-outline">雙機戰力雷達圖</a>
               <button type="button" class="btn-outline" id="btn-random-weapon">隨機兵器探索</button>
             </div>
           </div>
@@ -314,11 +349,11 @@ function renderCatalogPage(root) {
       <section class="archive-kpi-strip" aria-label="典藏館統計摘要">
         <div class="kpi-cell">
           <span class="kpi-label">收錄經典兵器</span>
-          <span class="kpi-value tabular-nums">16 型主力裝備</span>
+          <span class="kpi-value tabular-nums">19 型主力裝備</span>
         </div>
         <div class="kpi-cell">
           <span class="kpi-label">涵蓋作戰領域</span>
-          <span class="kpi-value">陸戰 · 海戰 · 空戰</span>
+          <span class="kpi-value">陸戰 · 反甲 · 岸防 · 海空</span>
         </div>
         <div class="kpi-cell">
           <span class="kpi-label">主要參戰強權</span>
@@ -326,7 +361,7 @@ function renderCatalogPage(root) {
         </div>
         <div class="kpi-cell">
           <span class="kpi-label">互動研究工具</span>
-          <span class="kpi-value">3D 拆解 · 雷達圖 · 鑑定測驗</span>
+          <span class="kpi-value">3D 拆解 · 雷達長條圖 · 戰役模擬</span>
         </div>
       </section>
 
@@ -336,7 +371,7 @@ function renderCatalogPage(root) {
             ${renderFilterButtons(
               [
                 { id: 'all', label: '全部軍種' },
-                { id: 'land', label: '陸戰兵器 (6)' },
+                { id: 'land', label: '陸戰與岸防 (9)' },
                 { id: 'sea', label: '海戰艦艇 (5)' },
                 { id: 'air', label: '空戰機體 (5)' },
               ],
@@ -775,7 +810,7 @@ function renderStudioPage(root) {
     <div class="page-container">
       <div class="studio-selector-bar">
         <div>
-          <p class="eyebrow-text">全館十六型兵器即時切換</p>
+          <p class="eyebrow-text">全館十九型兵器與工事即時切換</p>
           <h1 class="section-heading">3D 兵器結構檢視工房</h1>
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
@@ -802,8 +837,17 @@ function renderStudioPage(root) {
   }
 }
 
-// ==================== 頁面四：戰力對比實驗室 ====================
+// ==================== 頁面四：戰力對比實驗室（Canvas 雷達圖 + 長條圖） ====================
+const COMPARE_PRESETS = [
+  { label: '虎式重戰車 vs T-34/85', left: 'tiger-i', right: 't34-85' },
+  { label: '鐵拳 60 反戰車 vs M4 雪曼', left: 'panzerfaust-60', right: 'm4-sherman' },
+  { label: '大西洋壁壘岸防砲 vs 厭戰號戰艦', left: 'atlantic-wall-battery', right: 'warspite' },
+  { label: 'Pak 40 反戰車砲 vs T-34/85', left: 'pak-40', right: 't34-85' },
+  { label: 'P-51D 野馬 vs 零式二一型', left: 'p51-mustang', right: 'a6m-zero' },
+];
+
 function renderComparePage(root) {
+  disposeActiveCharts();
   const left = getWeaponById(state.compareLeftId);
   const right = getWeaponById(state.compareRightId);
 
@@ -825,62 +869,132 @@ function renderComparePage(root) {
     { label: '簡要歷史定位', a: left.summary, b: right.summary },
   ];
 
+  const presetsHtml = COMPARE_PRESETS.map(
+    (p) => `
+      <button type="button" class="btn-ghost-sm compare-preset-btn" data-left="${p.left}" data-right="${p.right}">
+        ${escapeHtml(p.label)}
+      </button>`
+  ).join('');
+
   root.innerHTML = `
     <div class="page-container">
-      <p class="eyebrow-text">多維度技術諸元與戰場實效比較</p>
+      <p class="eyebrow-text">HTML5 Canvas 互動數據圖表 · 多維度技術諸元比較</p>
       <h1 class="section-heading">海陸空兵器戰力對比實驗室</h1>
-      <p class="section-lead">挑選任意兩款二戰各國兵器進行並排比較，透過五維戰力雷達圖與關鍵諸元對照表，分析不同國家軍事工業在火力、防護、機動與量產規模上的設計取捨。</p>
+      <p class="section-lead">挑選任意兩款兵器或點選經典反制對決組合，透過動態 Canvas 五維戰力雷達圖與分組數值長條圖，直覺對比火力、裝甲防護、機動性與戰略影響。</p>
+
+      <div class="compare-presets-row">
+        <span class="compare-preset-label">經典反制組合：</span>
+        ${presetsHtml}
+      </div>
 
       <div class="compare-controls">
         <div class="compare-selector-card">
-          <label class="eyebrow-text" for="compare-left-select">對比兵器甲（戰術黃銅線）</label>
+          <label class="eyebrow-text" for="compare-left-select">對比兵器甲（戰術黃銅線 #E09F3E）</label>
           <select id="compare-left-select" class="select-control">${makeOptions(left.id)}</select>
           <a href="#/weapon/${left.id}" style="font-size: 0.85rem; color: var(--accent-bronze);">閱讀 ${escapeHtml(left.name)} 完整檔案 →</a>
         </div>
 
         <div class="compare-selector-card">
-          <label class="eyebrow-text" for="compare-right-select">對比兵器乙（海軍鋼藍線）</label>
+          <label class="eyebrow-text" for="compare-right-select">對比兵器乙（海軍鋼藍線 #4D88B5）</label>
           <select id="compare-right-select" class="select-control">${makeOptions(right.id)}</select>
           <a href="#/weapon/${right.id}" style="font-size: 0.85rem; color: var(--accent-navy);">閱讀 ${escapeHtml(right.name)} 完整檔案 →</a>
         </div>
       </div>
 
-      <div class="compare-visual-grid">
-        <div class="radar-panel">
-          <h2 style="margin: 0 0 0.75rem; font-family: var(--font-serif); font-size: 1.15rem;">五維綜合戰力雷達圖</h2>
-          ${buildRadarSvg(left, right)}
-          <div class="radar-legend">
+      <div class="compare-charts-grid">
+        <div class="chart-card">
+          <div class="chart-card-head">
+            <h2>五維戰力 Canvas 雷達圖</h2>
+            <span class="chart-card-sub">游標移至軸線可檢視各項數值差距</span>
+          </div>
+          <div class="compare-canvas-box">
+            <canvas id="compare-radar-canvas" aria-label="五維戰力 Canvas 雷達圖"></canvas>
+          </div>
+          <div class="radar-legend" style="margin-top: 0;">
             <span><i class="legend-swatch" style="background: #e09f3e;"></i>${escapeHtml(left.name)}</span>
             <span><i class="legend-swatch" style="background: #4d88b5;"></i>${escapeHtml(right.name)}</span>
           </div>
         </div>
 
-        <div class="compare-table-wrap">
-          <table class="compare-table">
-            <thead>
-              <tr>
-                <th style="width: 140px;">比較項目</th>
-                <th>${escapeHtml(left.name)}</th>
-                <th>${escapeHtml(right.name)}</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${metricsRows
-                .map(
-                  (r) => `
-                  <tr>
-                    <td><strong>${escapeHtml(r.label)}</strong></td>
-                    <td class="tabular-nums">${escapeHtml(r.a)}</td>
-                    <td class="tabular-nums">${escapeHtml(r.b)}</td>
-                  </tr>`
-                )
-                .join('')}
-            </tbody>
-          </table>
+        <div class="chart-card">
+          <div class="chart-card-head">
+            <h2>五項戰力指標 Canvas 長條圖</h2>
+            <span class="chart-card-sub">並列比較各項滿分 100 分評級</span>
+          </div>
+          <div class="compare-canvas-box">
+            <canvas id="compare-bar-canvas" aria-label="戰力指標分組長條圖"></canvas>
+          </div>
+          <div class="radar-legend" style="margin-top: 0;">
+            <span><i class="legend-swatch" style="background: #e09f3e;"></i>甲：${escapeHtml(left.name)}</span>
+            <span><i class="legend-swatch" style="background: #4d88b5;"></i>乙：${escapeHtml(right.name)}</span>
+          </div>
         </div>
+      </div>
+
+      <div class="compare-hover-banner" id="compare-hover-banner">
+        <span>提示：將滑鼠移動至雷達圖軸線或長條圖列，可即時高亮檢視兩款兵器的精確分數差。</span>
+        <span class="tabular-nums" style="color: var(--accent-bronze);">綜合總分：${left.name} ${Object.values(left.ratings).reduce((a, b) => a + b, 0)} vs ${right.name} ${Object.values(right.ratings).reduce((a, b) => a + b, 0)}</span>
+      </div>
+
+      <div class="compare-table-wrap" style="margin-top: 1.5rem;">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th style="width: 160px;">比較項目</th>
+              <th>${escapeHtml(left.name)}</th>
+              <th>${escapeHtml(right.name)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${metricsRows
+              .map(
+                (r) => `
+                <tr>
+                  <td><strong>${escapeHtml(r.label)}</strong></td>
+                  <td class="tabular-nums">${escapeHtml(r.a)}</td>
+                  <td class="tabular-nums">${escapeHtml(r.b)}</td>
+                </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>
       </div>
     </div>
   `;
+
+  const radarCanvas = document.getElementById('compare-radar-canvas');
+  const barCanvas = document.getElementById('compare-bar-canvas');
+  const banner = document.getElementById('compare-hover-banner');
+
+  activeCharts = new ComparisonChartsController(radarCanvas, barCanvas, left, right, (info) => {
+    if (!banner) return;
+    if (!info) {
+      const lSum = Object.values(left.ratings).reduce((a, b) => a + b, 0);
+      const rSum = Object.values(right.ratings).reduce((a, b) => a + b, 0);
+      banner.innerHTML = `
+        <span>提示：將滑鼠移動至雷達圖軸線或長條圖列，可即時高亮檢視兩款兵器的精確分數差。</span>
+        <span class="tabular-nums" style="color: var(--accent-bronze);">綜合總分：${escapeHtml(left.name)} ${lSum} vs ${escapeHtml(right.name)} ${rSum}</span>
+      `;
+    } else {
+      const delta = info.leftVal - info.rightVal;
+      const winnerText =
+        delta === 0
+          ? '雙方同分'
+          : delta > 0
+            ? `${left.name} 領先 +${delta} 分`
+            : `${right.name} 領先 +${Math.abs(delta)} 分`;
+      banner.innerHTML = `
+        <strong>指標焦點：${escapeHtml(info.axis.label)}</strong>
+        <span class="tabular-nums">
+          <span style="color: #e09f3e;">${escapeHtml(left.name)}：${info.leftVal}</span>
+          &nbsp;｜&nbsp;
+          <span style="color: #4d88b5;">${escapeHtml(right.name)}：${info.rightVal}</span>
+          &nbsp;｜&nbsp;
+          <strong>${escapeHtml(winnerText)}</strong>
+        </span>
+      `;
+    }
+  });
 
   document.getElementById('compare-left-select')?.addEventListener('change', (e) => {
     state.compareLeftId = e.target.value;
@@ -890,114 +1004,275 @@ function renderComparePage(root) {
     state.compareRightId = e.target.value;
     renderComparePage(root);
   });
+  document.querySelectorAll('.compare-preset-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.compareLeftId = btn.getAttribute('data-left');
+      state.compareRightId = btn.getAttribute('data-right');
+      renderComparePage(root);
+    });
+  });
 }
 
-function buildRadarSvg(a, b) {
-  const cx = 180;
-  const cy = 165;
-  const maxR = 112;
-  const axes = [
-    { key: 'firepower', label: '火力' },
-    { key: 'protection', label: '防護' },
-    { key: 'mobility', label: '機動' },
-    { key: 'range', label: '航程' },
-    { key: 'impact', label: '影響力' },
-  ];
-
-  const pointAt = (idx, ratio) => {
-    const angle = -Math.PI / 2 + (idx * Math.PI * 2) / axes.length;
-    return [cx + Math.cos(angle) * maxR * ratio, cy + Math.sin(angle) * maxR * ratio];
-  };
-
-  const rings = [0.25, 0.5, 0.75, 1.0]
-    .map((r) => {
-      const pts = axes.map((_, i) => pointAt(i, r).join(',')).join(' ');
-      return `<polygon points="${pts}" fill="none" stroke="var(--border-strong)" stroke-width="1" opacity="0.55" />`;
-    })
-    .join('');
-
-  const spokes = axes
-    .map((ax, i) => {
-      const [x, y] = pointAt(i, 1);
-      const [lx, ly] = pointAt(i, 1.2);
-      return `
-        <line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--border-strong)" stroke-width="1" opacity="0.5" />
-        <text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" fill="var(--text-secondary)" font-size="12">${ax.label}</text>
-      `;
-    })
-    .join('');
-
-  const polyFor = (weapon, stroke, fill) => {
-    const pts = axes.map((ax, i) => pointAt(i, weapon.ratings[ax.key] / 100).join(',')).join(' ');
-    return `<polygon points="${pts}" fill="${fill}" fill-opacity="0.22" stroke="${stroke}" stroke-width="2.5" />`;
-  };
-
-  return `
-    <svg viewBox="0 0 360 330" width="100%" height="310" role="img" aria-label="戰力五維雷達對比圖">
-      ${rings}
-      ${spokes}
-      ${polyFor(a, '#e09f3e', '#e09f3e')}
-      ${polyFor(b, '#4d88b5', '#4d88b5')}
-    </svg>
-  `;
-}
-
-// ==================== 頁面五：1939–1945 戰史編年 ====================
+// ==================== 頁面五：戰術工事、著名戰役 3D 模擬與戰史編年 ====================
 function renderTimelinePage(root) {
+  disposeActiveBattleSim();
+  disposeActiveTacticsCanvas();
+
+  root.innerHTML = `
+    <div class="page-container">
+      <p class="eyebrow-text">立體戰役沙盤推演 · 碉堡戰壕工事 · 1938–1945 歷史演進</p>
+      <h1 class="section-heading">戰術工事・著名戰役 3D 模擬與戰史編年</h1>
+      <p class="section-lead">透過即時 3D 立體戰役動態模擬、戰術工事 Canvas 剖析圖與大事記年表，全面理解二戰期間坦克與反戰車、岸防要塞反制戰艦、戰壕與海空協同的實戰博弈。</p>
+
+      <div class="tactics-subnav">
+        <div class="segmented-group" role="group" aria-label="切換戰術與戰役分頁">
+          ${renderFilterButtons(
+            [
+              { id: 'battlesim', label: '著名戰役 3D 動態模擬' },
+              { id: 'tactics', label: '戰術・碉堡・戰壕圖鑑' },
+              { id: 'timeline', label: '1938–1945 戰史編年' },
+            ],
+            state.tacticsTab,
+            'tactics-tab'
+          )}
+        </div>
+      </div>
+
+      <div id="tactics-stage-mount"></div>
+    </div>
+  `;
+
+  document.querySelectorAll('[data-filter-kind="tactics-tab"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.tacticsTab = btn.getAttribute('data-filter-val');
+      renderTimelinePage(root);
+    });
+  });
+
+  const stage = document.getElementById('tactics-stage-mount');
+  if (!stage) return;
+
+  if (state.tacticsTab === 'battlesim') {
+    renderBattleSimulationTab(stage);
+  } else if (state.tacticsTab === 'tactics') {
+    renderTacticsDiagramsTab(stage);
+  } else {
+    renderChronologyTab(stage);
+  }
+}
+
+function renderBattleSimulationTab(stage) {
+  const battle = BATTLE_SIMULATIONS.find((b) => b.id === state.battleSimId) || BATTLE_SIMULATIONS[0];
+
+  const selectorsHtml = BATTLE_SIMULATIONS.map(
+    (b) => `
+      <button type="button" class="battle-pick-btn ${b.id === battle.id ? 'is-active' : ''}" data-battle-id="${b.id}">
+        <span class="battle-pick-meta">${escapeHtml(b.dateTheater.split('·')[0].trim())}</span>
+        <span class="battle-pick-title">${escapeHtml(b.title)}</span>
+      </button>`
+  ).join('');
+
+  const phasesHtml = battle.phases
+    .map(
+      (ph, idx) => `
+      <button type="button" class="sim-phase-card ${idx === 0 ? 'is-active' : ''}" data-phase-idx="${idx}">
+        <strong>${escapeHtml(ph.label)}</strong>
+        <span>${escapeHtml(ph.desc)}</span>
+      </button>`
+    )
+    .join('');
+
+  const weaponLinksHtml = battle.weaponIds
+    .map((wid) => {
+      const w = getWeaponById(wid);
+      return `<a href="#/weapon/${w.id}" class="btn-outline" style="min-height: 36px; padding: 0.3rem 0.85rem; font-size: 0.82rem;">${escapeHtml(w.name)} →</a>`;
+    })
+    .join('');
+
+  stage.innerHTML = `
+    <div class="battle-sim-shell">
+      <div class="battle-selector-strip">${selectorsHtml}</div>
+
+      <div class="sim-viewport-shell">
+        <div class="viewport-canvas-mount" id="battle-sim-mount"></div>
+        <div class="hud-top-badge">
+          <h3>${escapeHtml(battle.title)}</h3>
+          <p>${escapeHtml(battle.dateTheater)} · 拖曳旋轉 / 滾輪縮放</p>
+        </div>
+      </div>
+
+      <div class="sim-controls-bar">
+        <div class="sim-btn-group">
+          <button type="button" class="btn-solid" id="btn-sim-play" style="min-height: 38px; padding: 0.35rem 1rem;">暫停模擬</button>
+          <button type="button" class="btn-outline" id="btn-sim-reset" style="min-height: 38px; padding: 0.35rem 0.9rem;">重頭推演</button>
+          <button type="button" class="seg-btn sim-speed-btn" data-speed="0.5">0.5x 慢速</button>
+          <button type="button" class="seg-btn sim-speed-btn is-active" data-speed="1">1x 標準</button>
+          <button type="button" class="seg-btn sim-speed-btn" data-speed="2">2x 快速</button>
+        </div>
+
+        <div class="sim-btn-group">
+          <button type="button" class="seg-btn sim-cam-btn is-active" data-simcam="overview">戰場全覽</button>
+          <button type="button" class="seg-btn sim-cam-btn" data-simcam="low">低空平視</button>
+          <button type="button" class="seg-btn sim-cam-btn" data-simcam="top">俯視戰術圖</button>
+        </div>
+      </div>
+
+      <div class="sim-phase-grid" id="sim-phase-grid">${phasesHtml}</div>
+
+      <div class="naval-log-box">
+        <p><strong>戰役背景與對抗重點：</strong>${escapeHtml(battle.summary)}</p>
+        <div class="timeline-links" style="margin-top: 0.5rem;">${weaponLinksHtml}</div>
+      </div>
+    </div>
+  `;
+
+  const mount = document.getElementById('battle-sim-mount');
+  if (mount) {
+    const syncPhaseCards = (activeIdx) => {
+      document.querySelectorAll('#sim-phase-grid .sim-phase-card').forEach((card) => {
+        card.classList.toggle('is-active', Number(card.getAttribute('data-phase-idx')) === activeIdx);
+      });
+    };
+
+    activeBattleSim = new BattleSim3DViewer(mount, syncPhaseCards);
+    activeBattleSim.loadBattle(battle.id);
+
+    const playBtn = document.getElementById('btn-sim-play');
+    playBtn?.addEventListener('click', () => {
+      const next = !activeBattleSim.playing;
+      activeBattleSim.setPlaying(next);
+      playBtn.textContent = next ? '暫停模擬' : '繼續模擬';
+    });
+
+    document.getElementById('btn-sim-reset')?.addEventListener('click', () => {
+      activeBattleSim.resetSimulation();
+      if (playBtn) playBtn.textContent = '暫停模擬';
+    });
+
+    document.querySelectorAll('.sim-speed-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.sim-speed-btn').forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        activeBattleSim.setSpeed(Number(btn.getAttribute('data-speed')));
+      });
+    });
+
+    document.querySelectorAll('.sim-cam-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.sim-cam-btn').forEach((b) => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        activeBattleSim.setCameraView(btn.getAttribute('data-simcam'));
+      });
+    });
+
+    document.querySelectorAll('.sim-phase-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        const idx = Number(card.getAttribute('data-phase-idx'));
+        activeBattleSim.jumpToPhase(idx);
+        syncPhaseCards(idx);
+      });
+    });
+  }
+
+  document.querySelectorAll('[data-battle-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.battleSimId = btn.getAttribute('data-battle-id');
+      disposeActiveBattleSim();
+      renderBattleSimulationTab(stage);
+    });
+  });
+}
+
+function renderTacticsDiagramsTab(stage) {
+  activeTacticsCanvas = new TacticsCanvasManager();
+
+  const cardsHtml = TACTICS_DATA.map((t) => {
+    const links = t.weaponIds
+      .map((wid) => {
+        const w = getWeaponById(wid);
+        return `<a href="#/weapon/${w.id}" class="btn-outline" style="min-height: 34px; padding: 0.25rem 0.75rem; font-size: 0.8rem;">${escapeHtml(w.name)} →</a>`;
+      })
+      .join('');
+
+    return `
+      <article class="tactic-card">
+        <div class="tactic-canvas-wrap">
+          <canvas data-tactic-canvas="${escapeHtml(t.diagramType)}" aria-label="${escapeHtml(t.title)} 動態示意圖"></canvas>
+        </div>
+        <div class="tactic-card-body">
+          <div>
+            <p class="eyebrow-text">${escapeHtml(t.category)} · ${escapeHtml(t.subtitle)}</p>
+            <h2 class="tactic-card-title">${escapeHtml(t.title)}</h2>
+          </div>
+          <p style="margin: 0; font-size: 0.92rem; color: var(--text-secondary); line-height: 1.68;">${escapeHtml(t.summary)}</p>
+          <div class="tactic-counter-box">
+            <strong style="color: var(--accent-bronze);">反制博弈：</strong>${escapeHtml(t.counterMeasure)}
+          </div>
+          <ul class="tactic-facts-list">
+            ${t.keyFacts.map((f) => `<li>${escapeHtml(f)}</li>`).join('')}
+          </ul>
+          <div class="timeline-links" style="margin-top: auto; padding-top: 0.4rem;">${links}</div>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  stage.innerHTML = `<div class="tactics-cards-grid">${cardsHtml}</div>`;
+
+  stage.querySelectorAll('[data-tactic-canvas]').forEach((canvas) => {
+    activeTacticsCanvas.register(canvas, canvas.getAttribute('data-tactic-canvas'));
+  });
+}
+
+function renderChronologyTab(stage) {
   const list =
     state.timelineBranch === 'all'
       ? TIMELINE_EVENTS
       : TIMELINE_EVENTS.filter((e) => e.branch === state.timelineBranch);
 
-  root.innerHTML = `
-    <div class="page-container">
-      <p class="eyebrow-text">戰場實戰與軍工科技交互演進</p>
-      <h1 class="section-heading">1938–1945 二戰兵器演進編年史</h1>
-      <p class="section-lead">沿著二次世界大戰關鍵戰役時間軸，探索每一次海戰、空戰與裝甲交鋒如何迫使各國淘汰舊式裝備並催生決定戰局的新兵器。</p>
-
-      <div class="timeline-filter-bar">
-        <div class="segmented-group">
-          ${renderFilterButtons(
-            [
-              { id: 'all', label: '全戰場軸線' },
-              { id: 'land', label: '陸戰演進' },
-              { id: 'sea', label: '海戰演進' },
-              { id: 'air', label: '空戰演進' },
-            ],
-            state.timelineBranch,
-            'timeline'
-          )}
-        </div>
+  stage.innerHTML = `
+    <div class="timeline-filter-bar" style="margin-top: 0;">
+      <div class="segmented-group">
+        ${renderFilterButtons(
+          [
+            { id: 'all', label: '全戰場軸線' },
+            { id: 'land', label: '陸戰演進' },
+            { id: 'sea', label: '海戰演進' },
+            { id: 'air', label: '空戰演進' },
+          ],
+          state.timelineBranch,
+          'timeline'
+        )}
       </div>
+    </div>
 
-      <div class="timeline-stream">
-        ${list
-          .map((ev) => {
-            const links = ev.weaponIds
-              .map((wid) => {
-                const w = getWeaponById(wid);
-                return `<a href="#/weapon/${w.id}" class="btn-outline" style="min-height: 36px; padding: 0.3rem 0.85rem; font-size: 0.82rem;">${escapeHtml(w.name)} →</a>`;
-              })
-              .join('');
-            return `
-              <article class="timeline-entry">
-                <span class="timeline-marker" aria-hidden="true"></span>
-                <span class="timeline-date">${escapeHtml(ev.year)} · ${escapeHtml(ev.theater)}</span>
-                <h3>${escapeHtml(ev.title)}</h3>
-                <p>${escapeHtml(ev.summary)}</p>
-                <div class="timeline-links">${links}</div>
-              </article>
-            `;
-          })
-          .join('')}
-      </div>
+    <div class="timeline-stream">
+      ${list
+        .map((ev) => {
+          const links = ev.weaponIds
+            .map((wid) => {
+              const w = getWeaponById(wid);
+              return `<a href="#/weapon/${w.id}" class="btn-outline" style="min-height: 36px; padding: 0.3rem 0.85rem; font-size: 0.82rem;">${escapeHtml(w.name)} →</a>`;
+            })
+            .join('');
+          return `
+            <article class="timeline-entry">
+              <span class="timeline-marker" aria-hidden="true"></span>
+              <span class="timeline-date">${escapeHtml(ev.year)} · ${escapeHtml(ev.theater)}</span>
+              <h3>${escapeHtml(ev.title)}</h3>
+              <p>${escapeHtml(ev.summary)}</p>
+              <div class="timeline-links">${links}</div>
+            </article>
+          `;
+        })
+        .join('')}
     </div>
   `;
 
-  document.querySelectorAll('[data-filter-kind="timeline"]').forEach((btn) => {
+  stage.querySelectorAll('[data-filter-kind="timeline"]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.timelineBranch = btn.getAttribute('data-filter-val');
-      renderTimelinePage(root);
+      renderChronologyTab(stage);
     });
   });
 }
@@ -1245,6 +1520,9 @@ function renderApp() {
 
   disposeActiveViewer();
   disposeActiveGame();
+  disposeActiveCharts();
+  disposeActiveBattleSim();
+  disposeActiveTacticsCanvas();
   const route = parseRoute();
   syncActiveNav(route.page);
 

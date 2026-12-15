@@ -366,6 +366,104 @@ function buildWeaponModel(weapon, finish) {
     registerPart(rocketsGroup, 'rockets', new THREE.Vector3(0, 1.45, 1.25));
   }
 
+  // ==================== 4B. 鐵拳 60 反戰車火箭筒 (panzerfaust) ====================
+  else if (type === 'panzerfaust') {
+    const tubeGroup = new THREE.Group();
+    addCyl(tubeGroup, 0.08, 0.08, 2.75, 18, hullMat, 0, 1.05, -0.35, Math.PI / 2, 0, 0);
+    addCyl(tubeGroup, 0.1, 0.08, 0.16, 16, accentMat, 0, 1.05, -1.75, Math.PI / 2, 0, 0);
+    addBox(tubeGroup, 0.06, 0.16, 0.34, darkSteelMat, 0, 1.15, 0.18);
+    registerPart(tubeGroup, 'tube', new THREE.Vector3(0, -0.25, -0.55));
+
+    const warheadGroup = new THREE.Group();
+    addCyl(warheadGroup, 0.24, 0.09, 0.42, 22, hullMat, 0, 1.05, 1.22, Math.PI / 2, 0, 0);
+    addCyl(warheadGroup, 0.04, 0.24, 0.45, 22, hullMat, 0, 1.05, 1.65, Math.PI / 2, 0, 0);
+    addCyl(warheadGroup, 0.245, 0.245, 0.06, 22, accentMat, 0, 1.05, 1.43, Math.PI / 2, 0, 0);
+    registerPart(warheadGroup, 'warhead', new THREE.Vector3(0, 0.25, 1.25));
+
+    const sightGroup = new THREE.Group();
+    addBox(sightGroup, 0.03, 0.34, 0.08, darkSteelMat, 0, 1.28, 0.38);
+    addBox(sightGroup, 0.12, 0.04, 0.04, brassMat, 0, 1.42, 0.38);
+    registerPart(sightGroup, 'sight', new THREE.Vector3(0, 0.85, 0));
+
+    const finsGroup = new THREE.Group();
+    addCyl(finsGroup, 0.075, 0.075, 0.55, 14, darkSteelMat, 0, 1.05, 0.72, Math.PI / 2, 0, 0);
+    for (let i = 0; i < 4; i++) {
+      const ang = (i * Math.PI) / 2 + Math.PI / 4;
+      addBox(finsGroup, 0.02, 0.28, 0.22, accentMat, Math.cos(ang) * 0.11, 1.05 + Math.sin(ang) * 0.11, 0.58, 0, 0, ang);
+    }
+    registerPart(finsGroup, 'fins', new THREE.Vector3(0, -0.5, 0.55));
+  }
+
+  // ==================== 4C. 75 mm Pak 40 反戰車砲 (pak40) ====================
+  else if (type === 'pak40') {
+    const trailsGroup = new THREE.Group();
+    addBox(trailsGroup, 0.82, 0.16, 0.48, hullMat, 0, 0.44, 0);
+    for (const side of [-1, 1]) {
+      const leg = new THREE.Group();
+      leg.position.set(side * 0.24, 0.34, -0.15);
+      leg.rotation.y = side * 0.42;
+      addCyl(leg, 0.055, 0.065, 2.3, 12, hullMat, 0, -0.12, -1.1, Math.PI / 2 - 0.12, 0, 0);
+      addBox(leg, 0.22, 0.24, 0.14, accentMat, 0, -0.25, -2.18);
+      trailsGroup.add(leg);
+    }
+    registerPart(trailsGroup, 'trails', new THREE.Vector3(0, -0.32, -0.65));
+
+    const wheelsGroup = new THREE.Group();
+    for (const side of [-1, 1]) {
+      addCyl(wheelsGroup, 0.44, 0.44, 0.16, 22, trackMat, side * 0.84, 0.44, 0.08, 0, 0, Math.PI / 2);
+      addCyl(wheelsGroup, 0.24, 0.24, 0.19, 14, hullMat, side * 0.84, 0.44, 0.08, 0, 0, Math.PI / 2);
+    }
+    addCyl(wheelsGroup, 0.06, 0.06, 1.75, 12, darkSteelMat, 0, 0.44, 0.08, 0, 0, Math.PI / 2);
+    registerPart(wheelsGroup, 'wheels', new THREE.Vector3(0, -0.45, 0.25));
+
+    const shieldGroup = new THREE.Group();
+    addBox(shieldGroup, 1.55, 0.92, 0.06, hullMat, 0, 0.88, 0.32, -0.28, 0, 0);
+    addBox(shieldGroup, 1.48, 0.86, 0.05, accentMat, 0, 0.88, 0.41, -0.28, 0, 0);
+    registerPart(shieldGroup, 'shield', new THREE.Vector3(0, 0.72, 0.65));
+
+    const barrelGroup = new THREE.Group();
+    barrelGroup.position.set(0, 0.82, 0.15);
+    addBox(barrelGroup, 0.26, 0.24, 1.15, accentMat, 0, -0.05, 0.2);
+    addCyl(barrelGroup, 0.055, 0.082, 2.85, 16, darkSteelMat, 0, 0.04, 1.45, Math.PI / 2, 0, 0);
+    addCyl(barrelGroup, 0.095, 0.09, 0.24, 14, darkSteelMat, 0, 0.04, 2.9, Math.PI / 2, 0, 0);
+    registerPart(barrelGroup, 'barrel', new THREE.Vector3(0, 0.55, 1.35));
+  }
+
+  // ==================== 4D. 大西洋壁壘岸防砲台與碉堡 (bunker_battery) ====================
+  else if (type === 'bunker_battery') {
+    const roofGroup = new THREE.Group();
+    addBox(roofGroup, 3.2, 0.52, 2.6, hullMat, 0, 1.32, -0.15);
+    addBox(roofGroup, 0.78, 0.95, 2.35, hullMat, -1.2, 0.62, -0.1);
+    addBox(roofGroup, 0.78, 0.95, 2.35, hullMat, 1.2, 0.62, -0.1);
+    addBox(roofGroup, 3.1, 0.95, 0.65, hullMat, 0, 0.62, -1.1);
+    addBox(roofGroup, 3.4, 0.14, 2.8, accentMat, 0, 1.6, -0.15);
+    registerPart(roofGroup, 'roof', new THREE.Vector3(0, 1.05, 0));
+
+    const cannonGroup = new THREE.Group();
+    addCyl(cannonGroup, 0.42, 0.48, 0.5, 16, darkSteelMat, 0, 0.36, 0.15);
+    addBox(cannonGroup, 0.68, 0.46, 0.72, accentMat, 0, 0.74, 0.15);
+    addCyl(cannonGroup, 0.085, 0.115, 2.45, 18, darkSteelMat, 0, 0.78, 1.45, Math.PI / 2 - 0.06, 0, 0);
+    registerPart(cannonGroup, 'cannon', new THREE.Vector3(0, 0.35, 1.25));
+
+    const trenchGroup = new THREE.Group();
+    addBox(trenchGroup, 4.4, 0.22, 0.85, woodDeckMat, 0, 0.11, -1.95);
+    addBox(trenchGroup, 1.15, 0.45, 0.26, accentMat, -1.5, 0.32, -1.52);
+    addBox(trenchGroup, 1.15, 0.45, 0.26, accentMat, 1.5, 0.32, -1.52);
+    addCyl(trenchGroup, 0.26, 0.3, 0.36, 12, hullMat, 1.65, 1.68, -0.85);
+    registerPart(trenchGroup, 'trench', new THREE.Vector3(0, -0.25, -0.95));
+
+    const hedgehogGroup = new THREE.Group();
+    for (const hx of [-1.4, 0, 1.4]) {
+      const hh = new THREE.Group();
+      hh.position.set(hx, 0.34, 2.45);
+      addBox(hh, 0.07, 0.78, 0.07, darkSteelMat, 0, 0, 0, 0.6, 0, 0.6);
+      addBox(hh, 0.07, 0.78, 0.07, darkSteelMat, 0, 0, 0, -0.6, 0, 0.6);
+      addBox(hh, 0.07, 0.78, 0.07, darkSteelMat, 0, 0, 0, 0.6, 0, -0.6);
+      hedgehogGroup.add(hh);
+    }
+    registerPart(hedgehogGroup, 'hedgehog', new THREE.Vector3(0, 0.15, 1.25));
+  }
+
   // ==================== 5. 戰艦類模型 (yamato / bismarck / warspite) ====================
   else if (type === 'yamato' || type === 'bismarck' || type === 'warspite') {
     const isYamato = type === 'yamato';

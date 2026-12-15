@@ -1939,6 +1939,284 @@ button.naval-cell:hover:not(:disabled) {
   }
 }
 
+/* ---------- 戰力對比實驗室：Canvas 雷達圖 + 長條圖與預設組合 ---------- */
+.compare-presets-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.compare-preset-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-right: 0.25rem;
+}
+
+.compare-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.75rem;
+}
+
+.chart-card {
+  padding: 1.25rem 1.35rem;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  display: grid;
+  gap: 0.75rem;
+}
+
+.chart-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.chart-card-head h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.12rem;
+}
+
+.chart-card-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.compare-canvas-box {
+  width: 100%;
+  overflow: hidden;
+}
+
+.compare-canvas-box canvas {
+  display: block;
+}
+
+.compare-hover-banner {
+  margin-top: 1rem;
+  padding: 0.7rem 1rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+/* ---------- 戰術工事・著名戰役 3D 模擬推演 ---------- */
+.tactics-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1.5rem 0 1.75rem;
+  padding-bottom: 1.15rem;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.battle-sim-shell {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.battle-selector-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.battle-pick-btn {
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-elevated);
+  border-radius: var(--radius-sm);
+  text-align: left;
+  cursor: pointer;
+  display: grid;
+  gap: 0.25rem;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.battle-pick-btn:hover {
+  border-color: var(--border-strong);
+}
+
+.battle-pick-btn.is-active {
+  border-color: var(--accent-bronze);
+  background-color: var(--bg-surface);
+}
+
+.battle-pick-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--accent-bronze);
+}
+
+.battle-pick-title {
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.sim-viewport-shell {
+  position: relative;
+  width: 100%;
+  height: 500px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: #0b1017;
+}
+
+.sim-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1.1rem;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.sim-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.sim-phase-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.sim-phase-card {
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-elevated);
+  border-radius: var(--radius-sm);
+  text-align: left;
+  cursor: pointer;
+  display: grid;
+  gap: 0.35rem;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.sim-phase-card:hover {
+  border-color: var(--border-strong);
+}
+
+.sim-phase-card.is-active {
+  border-color: var(--accent-bronze);
+  background-color: var(--bg-surface);
+}
+
+.sim-phase-card strong {
+  font-size: 0.84rem;
+  color: var(--accent-bronze);
+  font-family: var(--font-mono);
+}
+
+.sim-phase-card span {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.tactics-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.tactic-card {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.tactic-canvas-wrap {
+  width: 100%;
+  border-bottom: 1px solid var(--border-hairline);
+  background: #0d121a;
+}
+
+.tactic-canvas-wrap canvas {
+  display: block;
+}
+
+.tactic-card-body {
+  padding: 1.25rem 1.35rem;
+  display: grid;
+  gap: 0.7rem;
+  flex: 1;
+}
+
+.tactic-card-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.18rem;
+  line-height: 1.35;
+}
+
+.tactic-counter-box {
+  padding: 0.75rem 0.9rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.tactic-facts-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  display: grid;
+  gap: 0.35rem;
+}
+
+@media (max-width: 1020px) {
+  .compare-charts-grid,
+  .tactics-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  .battle-selector-strip,
+  .sim-phase-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .battle-selector-strip,
+  .sim-phase-grid {
+    grid-template-columns: 1fr;
+  }
+  .sim-viewport-shell {
+    height: 380px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
