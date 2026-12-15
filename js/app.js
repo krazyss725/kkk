@@ -4,10 +4,12 @@ import { WEAPONS_DATA, BRANCH_LABELS, NATION_LABELS } from './data/weapons.js';
 import { TIMELINE_EVENTS } from './data/timeline.js';
 import { QUIZ_QUESTIONS } from './data/quiz.js';
 import { Weapon3DViewer, playWeaponAudio } from './three/viewer3d.js';
+import { TankBattleGame } from './games/tankBattle.js';
+import { NavalDuelGame } from './games/navalDuel.js';
 
 const STORAGE_SAVED_KEY = 'ww2_archive_saved_v1';
 const STORAGE_NOTES_KEY = 'ww2_archive_notes_v1';
-const STORAGE_THEME_KEY = 'ww2_archive_theme_v1';
+const STORAGE_THEME_KEY = 'ww2_archive_theme_v2';
 
 const state = {
   branchFilter: 'all',
@@ -18,6 +20,7 @@ const state = {
   compareLeftId: 'tiger-i',
   compareRightId: 't34-85',
   timelineBranch: 'all',
+  arenaMode: 'tank', // tank | naval | quiz
   quizIndex: 0,
   quizScore: 0,
   quizAnswered: false,
@@ -28,6 +31,7 @@ const state = {
 };
 
 let activeViewer = null;
+let activeGame = null;
 
 function loadJsonStorage(key, fallback) {
   try {
@@ -84,6 +88,13 @@ function disposeActiveViewer() {
   }
 }
 
+function disposeActiveGame() {
+  if (activeGame) {
+    activeGame.dispose();
+    activeGame = null;
+  }
+}
+
 // ==================== 路由解析 ====================
 function parseRoute() {
   const raw = window.location.hash.replace(/^#/, '') || '/catalog';
@@ -91,7 +102,11 @@ function parseRoute() {
   if (parts[0] === 'weapon' && parts[1]) {
     return { page: 'detail', weaponId: parts[1] };
   }
-  if (['catalog', 'studio', 'compare', 'timeline', 'quiz'].includes(parts[0])) {
+  if (parts[0] === 'quiz') {
+    state.arenaMode = 'quiz';
+    return { page: 'arena' };
+  }
+  if (['catalog', 'studio', 'compare', 'timeline', 'arena'].includes(parts[0])) {
     return { page: parts[0] };
   }
   return { page: 'catalog' };
@@ -280,9 +295,10 @@ function renderCatalogPage(root) {
               從庫斯克鋼鐵洪流、中途島與北大西洋海空對決，到歐陸與太平洋長程護航制空權爭奪。本館典藏五大參戰強權共十六型代表性兵器，結合真實歷史檔案影像、深度戰史事蹟與互動式 3D 拆解檢視模型，完整重現機械工業與戰場戰術交會的時代全貌。
             </p>
             <div class="hero-actions">
-              <a href="#/studio" class="btn-solid">進入 3D 兵器工房</a>
-              <a href="#/compare" class="btn-outline">開啟雙機戰力對比</a>
-              <a href="#/timeline" class="btn-outline">閱覽 1939–1945 戰史編年</a>
+              <a href="#/arena" class="btn-solid">玩二戰坦克對戰</a>
+              <a href="#/studio" class="btn-outline">進入 3D 兵器工房</a>
+              <a href="#/compare" class="btn-outline">雙機戰力對比</a>
+              <button type="button" class="btn-outline" id="btn-random-weapon">隨機兵器探索</button>
             </div>
           </div>
         </div>
@@ -520,6 +536,11 @@ function bindCatalogEvents() {
 
   bindCardSaveButtons();
   bindResetFiltersBtn();
+
+  document.getElementById('btn-random-weapon')?.addEventListener('click', () => {
+    const pick = WEAPONS_DATA[Math.floor(Math.random() * WEAPONS_DATA.length)];
+    navigate(`#/weapon/${pick.id}`);
+  });
 }
 
 function bindResetFiltersBtn() {
@@ -812,13 +833,13 @@ function renderComparePage(root) {
 
       <div class="compare-controls">
         <div class="compare-selector-card">
-          <label class="eyebrow-text" for="compare-left-select">對比兵器甲（銅紅線）</label>
+          <label class="eyebrow-text" for="compare-left-select">對比兵器甲（戰術黃銅線）</label>
           <select id="compare-left-select" class="select-control">${makeOptions(left.id)}</select>
           <a href="#/weapon/${left.id}" style="font-size: 0.85rem; color: var(--accent-bronze);">閱讀 ${escapeHtml(left.name)} 完整檔案 →</a>
         </div>
 
         <div class="compare-selector-card">
-          <label class="eyebrow-text" for="compare-right-select">對比兵器乙（海軍藍線）</label>
+          <label class="eyebrow-text" for="compare-right-select">對比兵器乙（海軍鋼藍線）</label>
           <select id="compare-right-select" class="select-control">${makeOptions(right.id)}</select>
           <a href="#/weapon/${right.id}" style="font-size: 0.85rem; color: var(--accent-navy);">閱讀 ${escapeHtml(right.name)} 完整檔案 →</a>
         </div>
@@ -829,8 +850,8 @@ function renderComparePage(root) {
           <h2 style="margin: 0 0 0.75rem; font-family: var(--font-serif); font-size: 1.15rem;">五維綜合戰力雷達圖</h2>
           ${buildRadarSvg(left, right)}
           <div class="radar-legend">
-            <span><i class="legend-swatch" style="background: #8c3b2b;"></i>${escapeHtml(left.name)}</span>
-            <span><i class="legend-swatch" style="background: #1e3a5f;"></i>${escapeHtml(right.name)}</span>
+            <span><i class="legend-swatch" style="background: #e09f3e;"></i>${escapeHtml(left.name)}</span>
+            <span><i class="legend-swatch" style="background: #4d88b5;"></i>${escapeHtml(right.name)}</span>
           </div>
         </div>
 
@@ -915,8 +936,8 @@ function buildRadarSvg(a, b) {
     <svg viewBox="0 0 360 330" width="100%" height="310" role="img" aria-label="戰力五維雷達對比圖">
       ${rings}
       ${spokes}
-      ${polyFor(a, '#8c3b2b', '#8c3b2b')}
-      ${polyFor(b, '#1e3a5f', '#1e3a5f')}
+      ${polyFor(a, '#e09f3e', '#e09f3e')}
+      ${polyFor(b, '#4d88b5', '#4d88b5')}
     </svg>
   `;
 }
@@ -981,8 +1002,53 @@ function renderTimelinePage(root) {
   });
 }
 
-// ==================== 頁面六：二戰軍武鑑定測驗 ====================
-function renderQuizPage(root) {
+// ==================== 頁面六：軍武遊戲與實戰演訓大廳 ====================
+function renderArenaPage(root) {
+  disposeActiveGame();
+
+  root.innerHTML = `
+    <div class="page-container">
+      <p class="eyebrow-text">互動實戰演訓 · 二戰軍武迷你遊戲中心</p>
+      <h1 class="section-heading">裝甲對決・雷達海戰・兵器鑑定</h1>
+
+      <div class="arena-mode-bar">
+        <div class="segmented-group" role="group" aria-label="選擇遊戲模式">
+          ${renderFilterButtons(
+            [
+              { id: 'tank', label: '裝甲突擊：坦克對戰' },
+              { id: 'naval', label: '海軍雷達海戰棋' },
+              { id: 'quiz', label: '二戰軍武鑑定測驗' },
+            ],
+            state.arenaMode,
+            'arena'
+          )}
+        </div>
+      </div>
+
+      <div id="arena-stage-mount"></div>
+    </div>
+  `;
+
+  document.querySelectorAll('[data-filter-kind="arena"]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.arenaMode = btn.getAttribute('data-filter-val');
+      renderArenaPage(root);
+    });
+  });
+
+  const stage = document.getElementById('arena-stage-mount');
+  if (!stage) return;
+
+  if (state.arenaMode === 'tank') {
+    activeGame = new TankBattleGame(stage);
+  } else if (state.arenaMode === 'naval') {
+    activeGame = new NavalDuelGame(stage);
+  } else {
+    renderQuizSection(stage);
+  }
+}
+
+function renderQuizSection(container) {
   if (state.quizFinished) {
     const pct = Math.round((state.quizScore / QUIZ_QUESTIONS.length) * 100);
     const rank =
@@ -992,32 +1058,30 @@ function renderQuizPage(root) {
           ? '資深戰史參謀軍官'
           : '見習軍武檔案研究員';
 
-    root.innerHTML = `
-      <div class="page-container">
-        <div class="quiz-shell" style="text-align: center;">
-          <p class="eyebrow-text">鑑定評估完成</p>
-          <h1 class="section-heading">${rank}</h1>
-          <p style="font-size: 2.25rem; font-family: var(--font-serif); font-weight: 900; margin: 1rem 0; color: var(--accent-bronze);" class="tabular-nums">
-            ${state.quizScore} / ${QUIZ_QUESTIONS.length} 題（${pct}%）
-          </p>
-          <p class="section-lead" style="margin: 0 auto 1.75rem;">
-            您已完成二戰海陸空軍武戰史知識鑑定。可重新挑戰測驗，或回到典藏館進一步檢視各項兵器的 3D 結構與戰役史料。
-          </p>
-          <div style="display: flex; justify-content: center; gap: 0.85rem; flex-wrap: wrap;">
-            <button type="button" class="btn-solid" id="btn-quiz-restart">重新測驗</button>
-            <a href="#/catalog" class="btn-outline">返回兵器總覽</a>
-          </div>
+    container.innerHTML = `
+      <div class="quiz-shell" style="text-align: center; margin-top: 0;">
+        <p class="eyebrow-text">鑑定評估完成</p>
+        <h2 class="section-heading">${rank}</h2>
+        <p style="font-size: 2.25rem; font-family: var(--font-serif); font-weight: 900; margin: 1rem 0; color: var(--accent-bronze);" class="tabular-nums">
+          ${state.quizScore} / ${QUIZ_QUESTIONS.length} 題（${pct}%）
+        </p>
+        <p class="section-lead" style="margin: 0 auto 1.75rem;">
+          您已完成二戰海陸空軍武戰史知識鑑定。可重新挑戰測驗，或回到典藏館進一步檢視各項兵器的 3D 結構與戰役史料。
+        </p>
+        <div style="display: flex; justify-content: center; gap: 0.85rem; flex-wrap: wrap;">
+          <button type="button" class="btn-solid" id="btn-quiz-restart">重新測驗</button>
+          <a href="#/catalog" class="btn-outline">返回兵器總覽</a>
         </div>
       </div>
     `;
 
-    document.getElementById('btn-quiz-restart')?.addEventListener('click', () => {
+    container.querySelector('#btn-quiz-restart')?.addEventListener('click', () => {
       state.quizIndex = 0;
       state.quizScore = 0;
       state.quizAnswered = false;
       state.quizSelectedOption = -1;
       state.quizFinished = false;
-      renderQuizPage(root);
+      renderQuizSection(container);
     });
     return;
   }
@@ -1039,51 +1103,46 @@ function renderQuizPage(root) {
     })
     .join('');
 
-  root.innerHTML = `
-    <div class="page-container">
-      <p class="eyebrow-text">歷史知識與兵器構造認證</p>
-      <h1 class="section-heading">二戰海陸空軍武鑑定測驗</h1>
-
-      <div class="quiz-shell">
-        <div class="quiz-progress">
-          <span class="tabular-nums">第 ${state.quizIndex + 1} / ${QUIZ_QUESTIONS.length} 題</span>
-          <span class="tabular-nums">目前得分：${state.quizScore}</span>
-        </div>
-
-        <h2 class="quiz-question">${escapeHtml(q.question)}</h2>
-
-        <div class="quiz-options">${optionsHtml}</div>
-
-        ${
-          state.quizAnswered
-            ? `
-            <div class="quiz-explanation">
-              <strong>史料解析：</strong>${escapeHtml(q.explanation)}
-              <div style="margin-top: 0.85rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
-                <a href="#/weapon/${related.id}" style="color: var(--accent-bronze); font-weight: 600;">查看關聯兵器：${escapeHtml(related.name)} →</a>
-                <button type="button" class="btn-solid" id="btn-quiz-next">
-                  ${state.quizIndex + 1 < QUIZ_QUESTIONS.length ? '下一題 →' : '查看鑑定結果'}
-                </button>
-              </div>
-            </div>`
-            : ''
-        }
+  container.innerHTML = `
+    <div class="quiz-shell" style="margin-top: 0;">
+      <div class="quiz-progress">
+        <span class="tabular-nums">第 ${state.quizIndex + 1} / ${QUIZ_QUESTIONS.length} 題</span>
+        <span class="tabular-nums">目前得分：${state.quizScore}</span>
       </div>
+
+      <h2 class="quiz-question">${escapeHtml(q.question)}</h2>
+
+      <div class="quiz-options">${optionsHtml}</div>
+
+      ${
+        state.quizAnswered
+          ? `
+          <div class="quiz-explanation">
+            <strong>史料解析：</strong>${escapeHtml(q.explanation)}
+            <div style="margin-top: 0.85rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+              <a href="#/weapon/${related.id}" style="color: var(--accent-bronze); font-weight: 600;">查看關聯兵器：${escapeHtml(related.name)} →</a>
+              <button type="button" class="btn-solid" id="btn-quiz-next">
+                ${state.quizIndex + 1 < QUIZ_QUESTIONS.length ? '下一題 →' : '查看鑑定結果'}
+              </button>
+            </div>
+          </div>`
+          : ''
+      }
     </div>
   `;
 
-  document.querySelectorAll('[data-quiz-opt]').forEach((btn) => {
+  container.querySelectorAll('[data-quiz-opt]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (state.quizAnswered) return;
       const chosen = Number(btn.getAttribute('data-quiz-opt'));
       state.quizSelectedOption = chosen;
       state.quizAnswered = true;
       if (chosen === q.answerIndex) state.quizScore += 1;
-      renderQuizPage(root);
+      renderQuizSection(container);
     });
   });
 
-  document.getElementById('btn-quiz-next')?.addEventListener('click', () => {
+  container.querySelector('#btn-quiz-next')?.addEventListener('click', () => {
     if (state.quizIndex + 1 < QUIZ_QUESTIONS.length) {
       state.quizIndex += 1;
       state.quizAnswered = false;
@@ -1091,11 +1150,11 @@ function renderQuizPage(root) {
     } else {
       state.quizFinished = true;
     }
-    renderQuizPage(root);
+    renderQuizSection(container);
   });
 }
 
-// ==================== 個人筆記抽屜、影像燈箱、部署說明 ====================
+// ==================== 個人筆記抽屜、影像燈箱 ====================
 function openNotebookDrawer() {
   const drawer = document.getElementById('notebook-drawer');
   const body = document.getElementById('notebook-body');
@@ -1175,7 +1234,7 @@ function openLightbox(src, title, caption) {
 }
 
 function applyTheme(theme) {
-  document.documentElement.classList.toggle('dark', theme === 'dark');
+  document.documentElement.classList.toggle('light', theme === 'light');
   saveJsonStorage(STORAGE_THEME_KEY, theme);
 }
 
@@ -1185,6 +1244,7 @@ function renderApp() {
   if (!root) return;
 
   disposeActiveViewer();
+  disposeActiveGame();
   const route = parseRoute();
   syncActiveNav(route.page);
 
@@ -1203,8 +1263,8 @@ function renderApp() {
     renderComparePage(root);
   } else if (route.page === 'timeline') {
     renderTimelinePage(root);
-  } else if (route.page === 'quiz') {
-    renderQuizPage(root);
+  } else if (route.page === 'arena') {
+    renderArenaPage(root);
   } else {
     renderCatalogPage(root);
   }
@@ -1213,13 +1273,13 @@ function renderApp() {
 }
 
 function initGlobalChrome() {
-  const savedTheme = loadJsonStorage(STORAGE_THEME_KEY, 'light');
+  const savedTheme = loadJsonStorage(STORAGE_THEME_KEY, 'dark');
   applyTheme(savedTheme);
   updateSavedCounter();
 
   document.getElementById('btn-toggle-theme')?.addEventListener('click', () => {
-    const isDark = document.documentElement.classList.contains('dark');
-    applyTheme(isDark ? 'light' : 'dark');
+    const isLight = document.documentElement.classList.contains('light');
+    applyTheme(isLight ? 'dark' : 'light');
   });
 
   document.getElementById('btn-open-notebook')?.addEventListener('click', openNotebookDrawer);

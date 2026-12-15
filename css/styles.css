@@ -1,24 +1,25 @@
 /* ==========================================================================
-   二戰全球軍武典藏館 — 博物館檔案級視覺系統
+   二戰全球軍武典藏館 — 午夜裝甲黑金指揮部視覺系統
    ========================================================================== */
 
 :root {
-  --bg-canvas: #f6f3ec;
-  --bg-surface: #ece7dd;
-  --bg-elevated: #fbf9f5;
-  --bg-stage: #191c20;
-  --bg-stage-top: #23282e;
-  --text-primary: #1a1917;
-  --text-secondary: #4e4a44;
-  --text-muted: #767067;
-  --border-hairline: #d6cfc2;
-  --border-strong: #b8af9e;
-  --accent-bronze: #8c3b2b;
-  --accent-bronze-hover: #722e21;
-  --accent-navy: #1e3a5f;
-  --accent-olive: #3f4f3c;
-  --accent-brass: #9a6b2f;
-  --shadow-subtle: 0 12px 32px -18px rgba(26, 25, 23, 0.22);
+  --bg-canvas: #0b0e13;
+  --bg-surface: #121720;
+  --bg-elevated: #181f2a;
+  --bg-stage: #080a0d;
+  --bg-stage-top: #151b24;
+  --text-primary: #f1ede4;
+  --text-secondary: #b9c0ca;
+  --text-muted: #828c99;
+  --border-hairline: #232c3a;
+  --border-strong: #374558;
+  --accent-bronze: #e09f3e;
+  --accent-bronze-hover: #c98929;
+  --accent-crimson: #c84b31;
+  --accent-navy: #4d88b5;
+  --accent-olive: #6c8f5e;
+  --accent-brass: #e09f3e;
+  --shadow-subtle: 0 18px 40px -18px rgba(0, 0, 0, 0.78);
   --font-serif: "Noto Serif TC", "Source Han Serif TC", "Songti TC", Georgia, serif;
   --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -28,23 +29,24 @@
   --transition-fast: 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-html.dark {
-  --bg-canvas: #141618;
-  --bg-surface: #1d2024;
-  --bg-elevated: #23272c;
-  --bg-stage: #0d0f11;
-  --bg-stage-top: #16191d;
-  --text-primary: #f1ede4;
-  --text-secondary: #c2bbb0;
-  --text-muted: #938c81;
-  --border-hairline: #2f343b;
-  --border-strong: #464d57;
-  --accent-bronze: #c9624b;
-  --accent-bronze-hover: #df775f;
-  --accent-navy: #6d98cc;
-  --accent-olive: #7c9b76;
-  --accent-brass: #d4a157;
-  --shadow-subtle: 0 16px 36px -18px rgba(0, 0, 0, 0.65);
+html.light {
+  --bg-canvas: #f5f2eb;
+  --bg-surface: #eae5da;
+  --bg-elevated: #fbf9f4;
+  --bg-stage: #171b21;
+  --bg-stage-top: #232933;
+  --text-primary: #1a1917;
+  --text-secondary: #4c4842;
+  --text-muted: #736d64;
+  --border-hairline: #d4cdc0;
+  --border-strong: #b4aa98;
+  --accent-bronze: #9a3e28;
+  --accent-bronze-hover: #7d301d;
+  --accent-crimson: #9a3e28;
+  --accent-navy: #1e3a5f;
+  --accent-olive: #3f4f3c;
+  --accent-brass: #9a6b2f;
+  --shadow-subtle: 0 12px 32px -18px rgba(26, 25, 23, 0.2);
 }
 
 *,
@@ -173,14 +175,18 @@ a {
   min-height: 40px;
   border: 1px solid var(--accent-bronze);
   background-color: var(--accent-bronze);
-  color: #ffffff;
+  color: #111317;
   border-radius: var(--radius-sm);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
   transition: background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+html.light .btn-primary-action {
+  color: #ffffff;
 }
 
 .btn-primary-action:hover {
@@ -194,7 +200,7 @@ a {
   min-width: 1.35rem;
   height: 1.35rem;
   padding: 0 0.3rem;
-  background-color: rgba(255, 255, 255, 0.2);
+  background-color: rgba(0, 0, 0, 0.18);
   border-radius: 3px;
   font-size: 0.75rem;
 }
@@ -322,19 +328,25 @@ a {
   gap: 0.5rem;
   min-height: 44px;
   padding: 0.6rem 1.35rem;
-  border: 1px solid var(--text-primary);
-  background-color: var(--text-primary);
-  color: var(--bg-canvas);
+  border: 1px solid var(--accent-bronze);
+  background-color: var(--accent-bronze);
+  color: #111317;
   border-radius: var(--radius-sm);
   font-size: 0.92rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-  transition: opacity var(--transition-fast), transform var(--transition-fast);
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+html.light .btn-solid {
+  border-color: var(--text-primary);
+  background-color: var(--text-primary);
+  color: var(--bg-canvas);
 }
 
 .btn-solid:hover {
-  opacity: 0.88;
+  opacity: 0.9;
 }
 
 .btn-outline {
@@ -650,15 +662,21 @@ a {
   flex: 1;
   min-height: 38px;
   padding: 0.4rem 0.85rem;
-  border: 1px solid var(--text-primary);
-  background-color: var(--text-primary);
-  color: var(--bg-canvas);
+  border: 1px solid var(--accent-bronze);
+  background-color: var(--accent-bronze);
+  color: #111317;
   border-radius: var(--radius-sm);
   font-size: 0.84rem;
-  font-weight: 600;
+  font-weight: 700;
   text-align: center;
   cursor: pointer;
   white-space: nowrap;
+}
+
+html.light .btn-card-primary {
+  border-color: var(--text-primary);
+  background-color: var(--text-primary);
+  color: var(--bg-canvas);
 }
 
 .btn-card-secondary {
@@ -1639,6 +1657,285 @@ a {
   }
   .viewport-3d-shell {
     height: 440px;
+  }
+}
+
+/* ---------- 實戰演訓大廳：坦克對戰 & 海軍雷達海戰棋 ---------- */
+.arena-mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1.5rem 0 1.75rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.game-arena-shell {
+  display: grid;
+  gap: 1rem;
+}
+
+.game-hud-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.15rem;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.game-hud-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+
+.hud-stat-chip {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.hud-stat-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.hud-stat-chip strong {
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.game-hud-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.hud-status-badge {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent-bronze);
+  margin-right: 0.25rem;
+}
+
+.game-canvas-stage {
+  position: relative;
+  width: 100%;
+  background-color: #0e1318;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+}
+
+#tank-battle-canvas {
+  width: 100%;
+  max-width: 880px;
+  height: auto;
+  aspect-ratio: 880 / 500;
+  display: block;
+  cursor: crosshair;
+}
+
+.game-overlay-card {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: rgba(11, 14, 19, 0.88);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1.5rem;
+}
+
+.game-overlay-card[hidden] {
+  display: none;
+}
+
+.game-overlay-title {
+  margin: 0.2rem 0 0.65rem;
+  font-family: var(--font-serif);
+  font-size: clamp(1.4rem, 2.8vw, 2rem);
+  color: #f1ede4;
+}
+
+.game-overlay-desc {
+  margin: 0 0 1.25rem;
+  max-width: 58ch;
+  font-size: 0.92rem;
+  color: #b9c0ca;
+  line-height: 1.65;
+}
+
+.tank-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  width: min(680px, 100%);
+  margin-bottom: 1.35rem;
+}
+
+.tank-preset-btn {
+  padding: 0.8rem 0.75rem;
+  border: 1px solid #334052;
+  background-color: #161d27;
+  color: #f1ede4;
+  border-radius: var(--radius-sm);
+  display: grid;
+  gap: 0.25rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.tank-preset-btn span {
+  font-size: 0.78rem;
+  color: #9ba5b4;
+}
+
+.tank-preset-btn.is-active {
+  border-color: var(--accent-bronze);
+  background-color: #212a38;
+}
+
+.game-overlay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
+.game-touch-pad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.touch-dpad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.touch-btn {
+  min-height: 40px;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.touch-btn:active {
+  background-color: var(--accent-bronze);
+  color: #111317;
+}
+
+/* 海軍雷達海戰棋 */
+.naval-duel-shell {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.naval-boards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.naval-board-card {
+  padding: 1.25rem;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.naval-board-title {
+  margin: 0 0 0.85rem;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+}
+
+.naval-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.naval-cell {
+  aspect-ratio: 1 / 1;
+  min-height: 36px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+button.naval-cell {
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+button.naval-cell:hover:not(:disabled) {
+  border-color: var(--accent-bronze);
+  background-color: rgba(224, 159, 62, 0.16);
+}
+
+.naval-cell.is-ship {
+  background-color: rgba(77, 136, 181, 0.35);
+  border-color: var(--accent-navy);
+}
+
+.naval-cell.is-hit {
+  background-color: rgba(200, 75, 49, 0.35);
+  border-color: #c84b31;
+  color: #ff8c75;
+}
+
+.naval-cell.is-miss {
+  background-color: rgba(130, 140, 153, 0.14);
+  color: var(--text-muted);
+}
+
+.naval-log-box {
+  padding: 1rem 1.25rem;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.naval-log-box p {
+  margin: 0;
+}
+
+@media (max-width: 860px) {
+  .naval-boards-grid,
+  .tank-preset-grid {
+    grid-template-columns: 1fr;
   }
 }
 
